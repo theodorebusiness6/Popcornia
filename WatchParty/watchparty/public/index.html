@@ -3,57 +3,208 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Watch Party</title>
+<title>Popcornia</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%BF%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0f1115; --panel:#181b22; --text:#e8eaf0; --muted:#8b91a1; --accent:#6c8cff; --ok:#3ecf8e; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); }
-  header { display:flex; gap:8px; flex-wrap:wrap; padding:12px; background:var(--panel); align-items:center; }
-  input { flex:1 1 180px; padding:10px 12px; border-radius:8px; border:1px solid #2a2f3a; background:#0f1115; color:var(--text); font-size:15px; }
-  button { padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:15px; cursor:pointer; }
-  button.secondary { background:#2a2f3a; }
-  #room { flex:0 1 130px; }
-  #status { padding:6px 12px; color:var(--muted); font-size:13px; display:flex; gap:12px; }
-  #dot { color:var(--ok); }
-  #main { display:flex; flex-direction:column; }
-  @media (min-width: 900px) { #main { flex-direction:row; } #chat { width:300px; height:calc(100vh - 100px); } }
-  #stage { flex:1; aspect-ratio:16/9; max-height:calc(100vh - 140px); background:#000; display:flex; align-items:center; justify-content:center; position:relative; }
-  #chat { background:var(--panel); display:flex; flex-direction:column; min-height:220px; }
-  #log { flex:1; overflow-y:auto; padding:10px; font-size:14px; line-height:1.4; }
-  #log div { margin-bottom:6px; word-break:break-word; }
-  #log b { color:var(--accent); }
-  #log i { color:var(--muted); }
-  #chatform { display:flex; flex-wrap:wrap; gap:6px; padding:8px; border-top:1px solid #2a2f3a; }
-  #chatname { flex:1 1 80px; } #chattext { flex:3 1 140px; }
+  :root {
+    --red:#e63946; --red-dark:#b3202e; --red-soft:#ffe3e5;
+    --cream:#fff8ee; --white:#ffffff; --butter:#ffd96b; --ink:#3a1c1f; --muted:#9a6f73;
+    --ok:#2bb673; --bad:#e63946;
+    --radius:22px;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body {
+    margin:0; min-height:100vh; color:var(--ink);
+    font-family:'Nunito', system-ui, sans-serif; font-weight:500;
+    background:
+      radial-gradient(circle at 12% 8%, #ffe9ea 0 18%, transparent 19%),
+      radial-gradient(circle at 92% 20%, #fff0c9 0 14%, transparent 15%),
+      var(--cream);
+    overflow-x:hidden;
+  }
+
+  /* floating decoration */
+  .deco { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+  .deco i { position:absolute; display:block; opacity:.55; animation:float 9s ease-in-out infinite; }
+  .deco .c { border-radius:50%; background:var(--red); }
+  .deco .c.w { background:#fff; border:3px solid var(--red-soft); }
+  .deco .c.y { background:var(--butter); }
+  .deco .t { width:0; height:0; border-left:14px solid transparent; border-right:14px solid transparent; border-bottom:24px solid var(--red); }
+  .deco .s { background:var(--butter); clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); }
+  @keyframes float { 0%,100% { transform:translateY(0) rotate(0); } 50% { transform:translateY(-26px) rotate(14deg); } }
+
+  .wrap { position:relative; z-index:1; max-width:1280px; margin:0 auto; padding:14px 14px 28px; }
+
+  /* top bar */
+  .topbar {
+    display:flex; align-items:center; gap:14px; padding:10px 18px; margin-bottom:14px;
+    background:
+      repeating-linear-gradient(90deg, var(--red) 0 26px, #fff 26px 52px);
+    border-radius:var(--radius); position:relative; box-shadow:0 6px 0 var(--red-dark);
+  }
+  .topbar::after { content:""; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(#ffffff55,#ffffff00 60%); pointer-events:none; }
+  .brand { display:flex; align-items:center; gap:12px; background:#fff; padding:6px 22px 6px 10px; border-radius:60px; box-shadow:0 4px 0 var(--red-dark); position:relative; z-index:1; }
+  .logo { width:64px; height:64px; animation:bounce 2.6s ease-in-out infinite; transform-origin:50% 100%; flex:none; }
+  @keyframes bounce { 0%,100% { transform:translateY(0) scale(1,1); } 45% { transform:translateY(-8px) scale(.98,1.04); } 55% { transform:translateY(-8px) scale(.98,1.04); } 80% { transform:translateY(0) scale(1.04,.96); } }
+  .eye { transform-box:fill-box; transform-origin:center; animation:blink 4.5s infinite; }
+  @keyframes blink { 0%,92%,100% { transform:scaleY(1); } 95% { transform:scaleY(.08); } }
+  .kern { transform-box:fill-box; transform-origin:center bottom; animation:pop 3.4s ease-in-out infinite; }
+  .kern:nth-of-type(2n) { animation-delay:.5s; } .kern:nth-of-type(3n) { animation-delay:1s; }
+  @keyframes pop { 0%,100% { transform:scale(1); } 50% { transform:scale(1.07); } }
+  .wordmark { margin:0; line-height:1; font-family:'Baloo 2', system-ui, sans-serif; font-weight:800; font-size:clamp(28px, 6vw, 42px); color:var(--red); letter-spacing:.5px; }
+  .wordmark span { display:inline-block; animation:wiggle 3s ease-in-out infinite; }
+  .wordmark span:nth-child(odd) { animation-delay:.3s; }
+  .wordmark span:nth-child(3n) { color:var(--red-dark); }
+  @keyframes wiggle { 0%,100% { transform:rotate(0); } 50% { transform:rotate(-4deg) translateY(-2px); } }
+  .tag { margin:2px 0 0; font-size:13px; color:var(--muted); font-weight:700; }
+
+  /* control card */
+  .card { background:#fff; border-radius:var(--radius); box-shadow:0 5px 0 var(--red-soft), 0 12px 24px #e6394612; border:2px solid var(--red-soft); }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; padding:14px; align-items:center; }
+  .controls .field { flex:1 1 200px; position:relative; }
+  .controls .small { flex:0 1 150px; }
+  .controls .url { flex:3 1 280px; }
+  input {
+    width:100%; padding:12px 16px; border-radius:60px; border:2.5px solid var(--red-soft); background:var(--cream);
+    font:inherit; font-weight:700; color:var(--ink); outline:none; transition:border-color .2s, box-shadow .2s, transform .2s;
+  }
+  input::placeholder { color:#c9a3a6; font-weight:600; }
+  input:focus { border-color:var(--red); box-shadow:0 0 0 4px #e6394622; transform:translateY(-1px); }
+  button {
+    font:inherit; font-weight:800; cursor:pointer; padding:12px 22px; border-radius:60px; border:0; color:#fff;
+    background:var(--red); box-shadow:0 5px 0 var(--red-dark); transition:transform .12s, box-shadow .12s;
+  }
+  button:hover { transform:translateY(-2px); box-shadow:0 7px 0 var(--red-dark); }
+  button:active { transform:translateY(3px); box-shadow:0 2px 0 var(--red-dark); }
+  button.secondary { background:#fff; color:var(--red); border:2.5px solid var(--red); box-shadow:0 5px 0 var(--red-soft); }
+  button.secondary:hover { box-shadow:0 7px 0 var(--red-soft); }
+
+  /* status chip */
+  #status { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 4px 12px; font-weight:700; font-size:14px; }
+  .chip { display:inline-flex; align-items:center; gap:8px; background:#fff; border:2px solid var(--red-soft); border-radius:60px; padding:6px 14px; }
+  #dot { color:var(--ok); font-size:16px; animation:pulse 1.8s infinite; }
+  @keyframes pulse { 50% { transform:scale(1.4); opacity:.6; } }
+  #info { color:var(--red); }
+
+  /* main */
+  #main { display:flex; flex-direction:column; gap:16px; }
+  @media (min-width: 960px) { #main { flex-direction:row; align-items:flex-start; } #chat { width:330px; height:min(70vh, 640px); flex:none; } }
+  .screen { flex:1; min-width:0; padding:12px; background:var(--red); border-radius:28px; box-shadow:0 7px 0 var(--red-dark); position:relative; }
+  .screen::before, .screen::after { content:""; position:absolute; top:-9px; width:46px; height:14px; border-radius:10px; background:#fff; box-shadow:0 3px 0 var(--red-soft); }
+  .screen::before { left:28px; } .screen::after { right:28px; }
+  #stage {
+    width:100%; aspect-ratio:16/9; max-height:calc(100vh - 220px); min-height:200px; background:#1b0f10; border-radius:18px; overflow:hidden;
+    display:flex; align-items:center; justify-content:center; position:relative;
+  }
   #stage video, #stage iframe, #yt { width:100%; height:100%; border:0; }
-  #msg { padding:24px; text-align:center; color:var(--muted); max-width:560px; line-height:1.5; }
-  #msg a { color:var(--accent); word-break:break-all; }
+  #msg { padding:24px; text-align:center; color:#ffeef0; max-width:560px; line-height:1.55; font-weight:700; }
+  #msg a { color:var(--butter); word-break:break-all; }
+  .empty-logo { width:90px; height:90px; display:block; margin:0 auto 10px; animation:bounce 2.6s ease-in-out infinite; }
+
+  /* chat */
+  #chat { display:flex; flex-direction:column; min-height:260px; overflow:hidden; }
+  .chat-title { margin:0; padding:12px 16px; font-family:'Baloo 2', system-ui, sans-serif; font-weight:800; font-size:18px; color:#fff; background:var(--red); }
+  #log { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:8px; font-size:14.5px; line-height:1.4; background:var(--cream); }
+  #log div { background:#fff; border:2px solid var(--red-soft); border-radius:16px 16px 16px 4px; padding:7px 12px; word-break:break-word; animation:pop-in .25s ease-out; align-self:flex-start; max-width:92%; }
+  @keyframes pop-in { from { transform:scale(.85) translateY(8px); opacity:0; } }
+  #log b { color:var(--red); font-weight:800; }
+  #log i { color:var(--muted); }
+  #chatform { display:flex; flex-wrap:wrap; gap:8px; padding:10px; border-top:2px solid var(--red-soft); background:#fff; }
+  #chatname { flex:1 1 90px; padding:9px 14px; } #chattext { flex:3 1 150px; padding:9px 14px; }
+  #chatform button { padding:9px 18px; }
+
+  footer { text-align:center; color:var(--muted); font-size:13px; font-weight:700; padding:20px 0 0; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+  @media (max-width:560px) { .brand { padding-right:14px; } .tag { display:none; } .controls .small { flex:1 1 140px; } }
 </style>
 </head>
 <body>
-<header>
-  <input id="room" placeholder="Δωμάτιο" />
-  <input id="pw" type="password" placeholder="Κωδικός (προαιρετικός)" style="flex:0 1 150px" />
-  <input id="url" placeholder="Επικόλλησε link (YouTube, .mp4, .m3u8, ...)" />
-  <button id="load">Φόρτωση</button>
-  <button id="copy" class="secondary">Αντιγραφή πρόσκλησης</button>
-</header>
-<div id="status"><span id="dot">●</span><span id="count">Σύνδεση…</span><span id="info"></span></div>
-<div id="main">
-  <div id="stage"><div id="msg">Επίλεξε ένα link για να ξεκινήσετε.</div></div>
-  <aside id="chat">
-    <div id="log"></div>
-    <form id="chatform">
-      <input id="chatname" placeholder="Όνομα" maxlength="20">
-      <input id="chattext" placeholder="Μήνυμα…" maxlength="500" autocomplete="off">
-      <button>Αποστολή</button>
-    </form>
-  </aside>
+
+<div class="deco" aria-hidden="true">
+  <i class="c" style="left:4%;top:22%;width:26px;height:26px"></i>
+  <i class="c w" style="left:92%;top:38%;width:44px;height:44px;animation-delay:-3s"></i>
+  <i class="t" style="left:8%;top:68%;animation-delay:-5s"></i>
+  <i class="s" style="left:88%;top:72%;width:36px;height:36px;animation-delay:-2s"></i>
+  <i class="c y" style="left:46%;top:92%;width:30px;height:30px;animation-delay:-6s"></i>
+  <i class="c" style="left:70%;top:8%;width:18px;height:18px;animation-delay:-4s"></i>
+  <i class="s" style="left:24%;top:90%;width:28px;height:28px;animation-delay:-7s"></i>
+  <i class="c w" style="left:2%;top:46%;width:34px;height:34px;animation-delay:-1s"></i>
+  <i class="t" style="left:80%;top:90%;animation-delay:-8s;transform:scale(.7)"></i>
+</div>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="Popcornia">
+        <defs><clipPath id="boxclip"><path d="M24 58 L96 58 L89 107 Q88 112 83 112 L37 112 Q32 112 31 107 Z"/></clipPath></defs>
+        <!-- kernels -->
+        <g stroke="#f2c76b" stroke-width="2.5">
+          <circle class="kern" cx="32" cy="46" r="13" fill="#fffdf4"/>
+          <circle class="kern" cx="52" cy="30" r="16" fill="#fffdf4"/>
+          <circle class="kern" cx="76" cy="32" r="16" fill="#fffdf4"/>
+          <circle class="kern" cx="92" cy="48" r="13" fill="#fffdf4"/>
+          <circle class="kern" cx="60" cy="48" r="15" fill="#fffdf4"/>
+          <circle class="kern" cx="40" cy="58" r="11" fill="#fffdf4"/>
+          <circle class="kern" cx="82" cy="58" r="11" fill="#fffdf4"/>
+        </g>
+        <circle cx="46" cy="26" r="3.2" fill="#ffd96b"/><circle cx="82" cy="28" r="3" fill="#ffd96b"/><circle cx="62" cy="44" r="2.8" fill="#ffd96b"/><circle cx="30" cy="44" r="2.5" fill="#ffd96b"/>
+        <!-- box -->
+        <path d="M24 58 L96 58 L89 107 Q88 112 83 112 L37 112 Q32 112 31 107 Z" fill="#fff" stroke="#b3202e" stroke-width="3" stroke-linejoin="round"/>
+        <g clip-path="url(#boxclip)" fill="#e63946">
+          <rect x="22" y="56" width="11" height="60"/><rect x="44" y="56" width="11" height="60"/><rect x="66" y="56" width="11" height="60"/><rect x="88" y="56" width="11" height="60"/>
+        </g>
+        <path d="M24 58 L96 58 L89 107 Q88 112 83 112 L37 112 Q32 112 31 107 Z" fill="none" stroke="#b3202e" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="20" y="53" width="80" height="9" rx="4.5" fill="#e63946" stroke="#b3202e" stroke-width="3"/>
+        <!-- face -->
+        <ellipse cx="60" cy="88" rx="25" ry="17" fill="#fff" stroke="#f3c9cd" stroke-width="2"/>
+        <g class="eye"><circle cx="50" cy="84" r="5" fill="#3a1c1f"/><circle cx="51.8" cy="82.2" r="1.7" fill="#fff"/></g>
+        <g class="eye"><circle cx="70" cy="84" r="5" fill="#3a1c1f"/><circle cx="71.8" cy="82.2" r="1.7" fill="#fff"/></g>
+        <ellipse cx="42" cy="92" rx="4.5" ry="3" fill="#ff9aa5" opacity=".8"/><ellipse cx="78" cy="92" rx="4.5" ry="3" fill="#ff9aa5" opacity=".8"/>
+        <path d="M54 92 Q60 99 66 92" fill="none" stroke="#3a1c1f" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1 class="wordmark" aria-label="Popcornia"><span>P</span><span>o</span><span>p</span><span>c</span><span>o</span><span>r</span><span>n</span><span>i</span><span>a</span></h1>
+        <p class="tag">Βλέπουμε μαζί, την ίδια στιγμή</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <div class="field small"><input id="room" placeholder="Δωμάτιο" /></div>
+    <div class="field small"><input id="pw" type="password" placeholder="Κωδικός (προαιρετικός)" /></div>
+    <div class="field url"><input id="url" placeholder="Επικόλλησε link (YouTube, .mp4, .m3u8, ...)" /></div>
+    <button id="load">Φόρτωση</button>
+    <button id="copy" class="secondary">Αντιγραφή πρόσκλησης</button>
+  </div>
+
+  <div id="status"><span class="chip"><span id="dot">●</span><span id="count">Σύνδεση…</span></span><span id="info"></span></div>
+
+  <div id="main">
+    <div class="screen">
+      <div id="stage"><div id="msg"><span class="empty-logo" style="font-size:64px;line-height:90px">🍿</span>Επίλεξε ένα link και ξεκινάμε!</div></div>
+    </div>
+    <aside id="chat" class="card">
+      <h2 class="chat-title">Chat</h2>
+      <div id="log"></div>
+      <form id="chatform">
+        <input id="chatname" placeholder="Όνομα" maxlength="20">
+        <input id="chattext" placeholder="Γράψε κάτι…" maxlength="500" autocomplete="off">
+        <button>Στείλε</button>
+      </form>
+    </aside>
+  </div>
+  <footer>Popcornia · φτιαγμένο για ιδιωτικές βραδιές ταινίας</footer>
 </div>
 
 <script src="https://www.youtube.com/iframe_api"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 <script>
+
 const $ = s => document.querySelector(s);
 const stage = $('#stage');
 const myId = Math.random().toString(36).slice(2);
@@ -237,6 +388,7 @@ setInterval(() => {
     fetch(`/send?${q()}&id=${myId}`, { method:'POST', body: JSON.stringify({ type:'sync-req' }) }).catch(()=>{});
   }
 }, 6000);
+
 </script>
 </body>
 </html>
