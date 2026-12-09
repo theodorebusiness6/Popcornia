@@ -1,0 +1,9 @@
+{
+  "name": "watchparty",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private synchronized watch party server",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

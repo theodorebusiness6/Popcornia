@@ -1,0 +1,23 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  body { width:280px; font-family:system-ui,sans-serif; padding:12px; }
+  label { display:block; font-size:12px; color:#555; margin-top:8px; }
+  input { width:100%; padding:6px; box-sizing:border-box; }
+  button { margin-top:12px; width:100%; padding:8px; }
+  #s { font-size:12px; margin-top:8px; color:#2a7; }
+</style></head>
+<body>
+  <b>Watch Party Sync</b>
+  <label>Διεύθυνση server (π.χ. https://xxxx.trycloudflare.com)</label>
+  <input id="server" placeholder="http://localhost:3000">
+  <label>Δωμάτιο</label>
+  <input id="room" placeholder="ίδιο με της εφαρμογής">
+  <label>Κωδικός δωματίου (προαιρετικός)</label>
+  <input id="pw" type="password">
+  <label><input type="checkbox" id="enabled" style="width:auto"> Ενεργό</label>
+  <button id="save">Αποθήκευση (και ανανέωση καρτέλας)</button>
+  <button id="share">Κοινοποίηση τρέχουσας σελίδας στο δωμάτιο</button>
+  <div id="s"></div>
+  <script src="popup.js"></script>
+</body></html>

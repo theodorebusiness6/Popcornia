@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watch Party</title>
+<style>
+  :root { --bg:#0f1115; --panel:#181b22; --text:#e8eaf0; --muted:#8b91a1; --accent:#6c8cff; --ok:#3ecf8e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; gap:8px; flex-wrap:wrap; padding:12px; background:var(--panel); align-items:center; }
+  input { flex:1 1 180px; padding:10px 12px; border-radius:8px; border:1px solid #2a2f3a; background:#0f1115; color:var(--text); font-size:15px; }
+  button { padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:15px; cursor:pointer; }
+  button.secondary { background:#2a2f3a; }
+  #room { flex:0 1 130px; }
+  #status { padding:6px 12px; color:var(--muted); font-size:13px; display:flex; gap:12px; }
+  #dot { color:var(--ok); }
+  #main { display:flex; flex-direction:column; }
+  @media (min-width: 900px) { #main { flex-direction:row; } #chat { width:300px; height:calc(100vh - 100px); } }
+  #stage { flex:1; aspect-ratio:16/9; max-height:calc(100vh - 140px); background:#000; display:flex; align-items:center; justify-content:center; position:relative; }
+  #chat { background:var(--panel); display:flex; flex-direction:column; min-height:220px; }
+  #log { flex:1; overflow-y:auto; padding:10px; font-size:14px; line-height:1.4; }
+  #log div { margin-bottom:6px; word-break:break-word; }
+  #log b { color:var(--accent); }
+  #log i { color:var(--muted); }
+  #chatform { display:flex; flex-wrap:wrap; gap:6px; padding:8px; border-top:1px solid #2a2f3a; }
+  #chatname { flex:1 1 80px; } #chattext { flex:3 1 140px; }
+  #stage video, #stage iframe, #yt { width:100%; height:100%; border:0; }
+  #msg { padding:24px; text-align:center; color:var(--muted); max-width:560px; line-height:1.5; }
+  #msg a { color:var(--accent); word-break:break-all; }
+</style>
+</head>
+<body>
+<header>
+  <input id="room" placeholder="Δωμάτιο" />
+  <input id="pw" type="password" placeholder="Κωδικός (προαιρετικός)" style="flex:0 1 150px" />
+  <input id="url" placeholder="Επικόλλησε link (YouTube, .mp4, .m3u8, ...)" />
+  <button id="load">Φόρτωση</button>
+  <button id="copy" class="secondary">Αντιγραφή πρόσκλησης</button>
+</header>
+<div id="status"><span id="dot">●</span><span id="count">Σύνδεση…</span><span id="info"></span></div>
+<div id="main">
+  <div id="stage"><div id="msg">Επίλεξε ένα link για να ξεκινήσετε.</div></div>
+  <aside id="chat">
+    <div id="log"></div>
+    <form id="chatform">
+      <input id="chatname" placeholder="Όνομα" maxlength="20">
+      <input id="chattext" placeholder="Μήνυμα…" maxlength="500" autocomplete="off">
+      <button>Αποστολή</button>
+    </form>
+  </aside>
+</div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<script>
+const $ = s => document.querySelector(s);
+const stage = $('#stage');
+const myId = Math.random().toString(36).slice(2);
+const hp = new URLSearchParams(location.hash.slice(1));
+let room = hp.get('r') || ('room-' + Math.random().toString(36).slice(2, 7));
+let pw = hp.get('p') || '';
+$('#room').value = room;
+$('#pw').value = pw;
+const q = () => `room=${encodeURIComponent(room)}&pw=${encodeURIComponent(pw)}`;
+const setHash = () => { const p = new URLSearchParams({ r: room }); if (pw) p.set('p', pw); location.hash = p.toString(); };
+setHash();
+
+let kind = null;            // 'yt' | 'video' | 'page'
+let yt = null, ytReady = false, vid = null, hls = null;
+let suppress = 0;           // timestamp until which local events are not broadcast
+let lastKnown = 0;          // for seek detection
+let pendingState = null;
+let currentUrl = null;
+
+const quiet = (ms = 800) => { suppress = Date.now() + ms; };
+const send = m => {
+  if (Date.now() < suppress) return;
+  fetch(`/send?${q()}&id=${myId}`, { method:'POST', body: JSON.stringify(m) }).catch(()=>{});
+};
+
+function ytId(u) {
+  try {
+    const x = new URL(u);
+    if (x.hostname.includes('youtu.be')) return x.pathname.slice(1);
+    if (x.hostname.includes('youtube.com')) {
+      if (x.searchParams.get('v')) return x.searchParams.get('v');
+      const m = x.pathname.match(/\/(embed|shorts|live)\/([\w-]{6,})/);
+      if (m) return m[2];
+    }
+  } catch {}
+  return null;
+}
+const isVideoFile = u => /\.(mp4|webm|ogv|mov|m4v|m3u8|mp3|m4a)(\?|#|$)/i.test(u);
+
+function clearStage() {
+  if (hls) { hls.destroy(); hls = null; }
+  if (yt && yt.destroy) { try { yt.destroy(); } catch {} }
+  yt = null; ytReady = false; vid = null;
+  stage.innerHTML = '';
+}
+
+function showMessage(html) { stage.innerHTML = `<div id="msg">${html}</div>`; }
+
+function loadUrl(u, state) {
+  currentUrl = u;
+  $('#url').value = u;
+  clearStage();
+  pendingState = state || null;
+  const id = ytId(u);
+  if (id) {
+    kind = 'yt';
+    const holder = document.createElement('div'); holder.id = 'yt'; stage.appendChild(holder);
+    const make = () => {
+      yt = new YT.Player('yt', {
+        videoId: id,
+        playerVars: { playsinline: 1, rel: 0 },
+        events: { onReady: () => { ytReady = true; applyState(pendingState); }, onStateChange: onYtState }
+      });
+    };
+    if (window.YT && YT.Player) make(); else window.onYouTubeIframeAPIReady = make;
+  } else if (isVideoFile(u)) {
+    kind = 'video';
+    vid = document.createElement('video');
+    vid.controls = true; vid.playsInline = true;
+    stage.appendChild(vid);
+    if (/\.m3u8(\?|#|$)/i.test(u) && window.Hls && Hls.isSupported()) {
+      hls = new Hls(); hls.loadSource(u); hls.attachMedia(vid);
+    } else vid.src = u;
+    vid.addEventListener('play', () => send({ type:'play', time: vid.currentTime }));
+    vid.addEventListener('pause', () => send({ type:'pause', time: vid.currentTime }));
+    vid.addEventListener('seeked', () => send({ type:'seek', time: vid.currentTime }));
+    vid.addEventListener('loadedmetadata', () => applyState(pendingState), { once:true });
+  } else {
+    kind = 'page';
+    showMessage(`Αυτό το link είναι σελίδα ιστοσελίδας, όχι απευθείας βίντεο, οπότε δεν μπορεί να ενσωματωθεί εδώ.<br><br>
+      Ανοίξτε το όλοι στον browser σας (<a href="${u}" target="_blank" rel="noopener">${u}</a>), ενεργοποιήστε το extension Watch Party με το ίδιο δωμάτιο (<b>${room}</b>), και θα συγχρονιστείτε.`);
+  }
+}
+
+// ---- YouTube ----
+function onYtState(e) {
+  if (!ytReady) return;
+  const t = yt.getCurrentTime();
+  if (e.data === YT.PlayerState.PLAYING) send({ type:'play', time:t });
+  else if (e.data === YT.PlayerState.PAUSED) send({ type:'pause', time:t });
+}
+setInterval(() => {            // detect seeks in YouTube
+  if (kind !== 'yt' || !ytReady) return;
+  const t = yt.getCurrentTime();
+  const playing = yt.getPlayerState() === YT.PlayerState.PLAYING;
+  const expected = lastKnown + (playing ? 0.5 : 0);
+  if (Math.abs(t - expected) > 1.5) send({ type:'seek', time:t });
+  lastKnown = t;
+}, 500);
+
+// ---- apply remote state ----
+function getTime() { return kind === 'yt' ? (ytReady ? yt.getCurrentTime() : 0) : (vid ? vid.currentTime : 0); }
+function setTime(t) { quiet(); if (kind === 'yt') yt.seekTo(t, true); else if (vid) vid.currentTime = t; lastKnown = t; }
+function setPlaying(p) {
+  quiet();
+  if (kind === 'yt') p ? yt.playVideo() : yt.pauseVideo();
+  else if (vid) p ? vid.play().catch(() => showInfo('Πάτα Play (ο browser μπλόκαρε το αυτόματο παίξιμο)')) : vid.pause();
+}
+function applyState(s) {
+  if (!s || (kind !== 'yt' && kind !== 'video')) return;
+  if (Math.abs(getTime() - s.time) > 1.0) setTime(s.time);
+  setPlaying(s.playing);
+}
+function showInfo(t) { $('#info').textContent = t; setTimeout(() => $('#info').textContent = '', 4000); }
+
+// ---- connection ----
+let es;
+function connect() {
+  if (es) es.close();
+  es = new EventSource(`/events?${q()}&id=${myId}`);
+  es.onopen = () => $('#dot').style.color = 'var(--ok)';
+  es.onerror = () => {
+    $('#dot').style.color = '#e5534b';
+    if (es.readyState === EventSource.CLOSED) $('#count').textContent = 'Αδυναμία σύνδεσης — λάθος κωδικός δωματίου;';
+  };
+  es.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.type === 'presence') $('#count').textContent = `${m.count} στο δωμάτιο «${room}»`;
+    else if (m.type === 'state') { if (m.url && m.url !== currentUrl) loadUrl(m.url, m); else applyState(m); }
+    else if (m.type === 'load') loadUrl(m.url, null);
+    else if (m.type === 'play') { setTime(m.time); setPlaying(true); }
+    else if (m.type === 'pause') { setPlaying(false); setTime(m.time); }
+    else if (m.type === 'seek') setTime(m.time);
+    else if (m.type === 'chat') addChat(m.name, m.text);
+  };
+}
+
+// ---- chat ----
+function addChat(name, text, system) {
+  const d = document.createElement('div');
+  if (system) { d.innerHTML = '<i></i>'; d.firstChild.textContent = text; }
+  else { d.innerHTML = '<b></b>: <span></span>'; d.children[0].textContent = name || 'Ανώνυμος'; d.children[1].textContent = text; }
+  const log = $('#log'); log.appendChild(d); log.scrollTop = log.scrollHeight;
+}
+try { $('#chatname').value = localStorage.getItem('wp-name') || ''; } catch {}
+$('#chatform').addEventListener('submit', e => {
+  e.preventDefault();
+  const text = $('#chattext').value.trim();
+  if (!text) return;
+  const name = $('#chatname').value.trim() || 'Ανώνυμος';
+  try { localStorage.setItem('wp-name', name); } catch {}
+  addChat(name, text);
+  fetch(`/send?${q()}&id=${myId}`, { method:'POST', body: JSON.stringify({ type:'chat', name, text }) });
+  $('#chattext').value = '';
+});
+
+$('#load').onclick = () => {
+  const u = $('#url').value.trim();
+  if (!u) return;
+  loadUrl(u, null);
+  fetch(`/send?${q()}&id=${myId}`, { method:'POST', body: JSON.stringify({ type:'load', url:u }) });
+};
+$('#url').addEventListener('keydown', e => { if (e.key === 'Enter') $('#load').click(); });
+const changeRoom = () => {
+  room = $('#room').value.trim() || room;
+  pw = $('#pw').value;
+  setHash();
+  clearStage(); currentUrl = null; showMessage('Επίλεξε ένα link για να ξεκινήσετε.');
+  connect();
+};
+$('#room').addEventListener('change', changeRoom);
+$('#pw').addEventListener('change', changeRoom);
+$('#copy').onclick = async () => {
+  await navigator.clipboard.writeText(location.href);
+  showInfo('Το link του δωματίου αντιγράφηκε');
+};
+connect();
+// Drift correction: every 6s ask the server for the reference time and re-align if off by >1s.
+setInterval(() => {
+  if (kind === 'yt' || kind === 'video') {
+    fetch(`/send?${q()}&id=${myId}`, { method:'POST', body: JSON.stringify({ type:'sync-req' }) }).catch(()=>{});
+  }
+}, 6000);
+</script>
+</body>
+</html>
