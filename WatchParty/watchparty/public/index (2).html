@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Popcornia</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%BF%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red:#e63946; --red-dark:#b3202e; --red-soft:#ffe3e5;
+    --cream:#fff8ee; --white:#ffffff; --butter:#ffd96b; --ink:#3a1c1f; --muted:#9a6f73;
+    --ok:#2bb673; --bad:#e63946;
+    --radius:22px;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body {
+    margin:0; min-height:100vh; color:var(--ink);
+    font-family:'Nunito', system-ui, sans-serif; font-weight:500;
+    background:
+      radial-gradient(circle at 12% 8%, #ffe9ea 0 18%, transparent 19%),
+      radial-gradient(circle at 92% 20%, #fff0c9 0 14%, transparent 15%),
+      var(--cream);
+    overflow-x:hidden;
+  }
+
+  /* floating decoration */
+  .deco { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+  .deco i { position:absolute; display:block; opacity:.55; animation:float 9s ease-in-out infinite; }
+  .deco .c { border-radius:50%; background:var(--red); }
+  .deco .c.w { background:#fff; border:3px solid var(--red-soft); }
+  .deco .c.y { background:var(--butter); }
+  .deco .t { width:0; height:0; border-left:14px solid transparent; border-right:14px solid transparent; border-bottom:24px solid var(--red); }
+  .deco .s { background:var(--butter); clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); }
+  @keyframes float { 0%,100% { transform:translateY(0) rotate(0); } 50% { transform:translateY(-26px) rotate(14deg); } }
+
+  .wrap { position:relative; z-index:1; max-width:1280px; margin:0 auto; padding:14px 14px 28px; }
+
+  /* top bar */
+  .topbar {
+    display:flex; align-items:center; gap:14px; padding:10px 18px; margin-bottom:14px;
+    background:
+      repeating-linear-gradient(90deg, var(--red) 0 26px, #fff 26px 52px);
+    border-radius:var(--radius); position:relative; box-shadow:0 6px 0 var(--red-dark);
+  }
+  .topbar::after { content:""; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(#ffffff55,#ffffff00 60%); pointer-events:none; }
+  .brand { display:flex; align-items:center; gap:12px; background:#fff; padding:6px 22px 6px 10px; border-radius:60px; box-shadow:0 4px 0 var(--red-dark); position:relative; z-index:1; }
+  .logo { width:64px; height:64px; animation:bounce 2.6s ease-in-out infinite; transform-origin:50% 100%; flex:none; }
+  @keyframes bounce { 0%,100% { transform:translateY(0) scale(1,1); } 45% { transform:translateY(-8px) scale(.98,1.04); } 55% { transform:translateY(-8px) scale(.98,1.04); } 80% { transform:translateY(0) scale(1.04,.96); } }
+  .eye { transform-box:fill-box; transform-origin:center; animation:blink 4.5s infinite; }
+  @keyframes blink { 0%,92%,100% { transform:scaleY(1); } 95% { transform:scaleY(.08); } }
+  .kern { transform-box:fill-box; transform-origin:center bottom; animation:pop 3.4s ease-in-out infinite; }
+  .kern:nth-of-type(2n) { animation-delay:.5s; } .kern:nth-of-type(3n) { animation-delay:1s; }
+  @keyframes pop { 0%,100% { transform:scale(1); } 50% { transform:scale(1.07); } }
+  .wordmark { margin:0; line-height:1; font-family:'Baloo 2', system-ui, sans-serif; font-weight:800; font-size:clamp(28px, 6vw, 42px); color:var(--red); letter-spacing:.5px; }
+  .wordmark span { display:inline-block; animation:wiggle 3s ease-in-out infinite; }
+  .wordmark span:nth-child(odd) { animation-delay:.3s; }
+  .wordmark span:nth-child(3n) { color:var(--red-dark); }
+  @keyframes wiggle { 0%,100% { transform:rotate(0); } 50% { transform:rotate(-4deg) translateY(-2px); } }
+  .tag { margin:2px 0 0; font-size:13px; color:var(--muted); font-weight:700; }
+
+  /* control card */
+  .card { background:#fff; border-radius:var(--radius); box-shadow:0 5px 0 var(--red-soft), 0 12px 24px #e6394612; border:2px solid var(--red-soft); }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; padding:14px; align-items:center; }
+  .controls .field { flex:1 1 200px; position:relative; }
+  .controls .small { flex:0 1 150px; }
+  .controls .url { flex:3 1 280px; }
+  input {
+    width:100%; padding:12px 16px; border-radius:60px; border:2.5px solid var(--red-soft); background:var(--cream);
+    font:inherit; font-weight:700; color:var(--ink); outline:none; transition:border-color .2s, box-shadow .2s, transform .2s;
+  }
+  input::placeholder { color:#c9a3a6; font-weight:600; }
+  input:focus { border-color:var(--red); box-shadow:0 0 0 4px #e6394622; transform:translateY(-1px); }
+  button {
+    font:inherit; font-weight:800; cursor:pointer; padding:12px 22px; border-radius:60px; border:0; color:#fff;
+    background:var(--red); box-shadow:0 5px 0 var(--red-dark); transition:transform .12s, box-shadow .12s;
+  }
+  button:hover { transform:translateY(-2px); box-shadow:0 7px 0 var(--red-dark); }
+  button:active { transform:translateY(3px); box-shadow:0 2px 0 var(--red-dark); }
+  button.secondary { background:#fff; color:var(--red); border:2.5px solid var(--red); box-shadow:0 5px 0 var(--red-soft); }
+  button.secondary:hover { box-shadow:0 7px 0 var(--red-soft); }
+
+  /* status chip */
+  #status { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 4px 12px; font-weight:700; font-size:14px; }
+  .chip { display:inline-flex; align-items:center; gap:8px; background:#fff; border:2px solid var(--red-soft); border-radius:60px; padding:6px 14px; }
+  #dot { color:var(--ok); font-size:16px; animation:pulse 1.8s infinite; }
+  @keyframes pulse { 50% { transform:scale(1.4); opacity:.6; } }
+  #info { color:var(--red); }
+
+  /* main */
+  #main { display:flex; flex-direction:column; gap:16px; }
+  @media (min-width: 960px) { #main { flex-direction:row; align-items:flex-start; } #chat { width:330px; height:min(70vh, 640px); flex:none; } }
+  .screen { flex:1; min-width:0; padding:12px; background:var(--red); border-radius:28px; box-shadow:0 7px 0 var(--red-dark); position:relative; }
+  .screen::before, .screen::after { content:""; position:absolute; top:-9px; width:46px; height:14px; border-radius:10px; background:#fff; box-shadow:0 3px 0 var(--red-soft); }
+  .screen::before { left:28px; } .screen::after { right:28px; }
+  #stage {
+    width:100%; aspect-ratio:16/9; max-height:calc(100vh - 220px); min-height:200px; background:#1b0f10; border-radius:18px; overflow:hidden;
+    display:flex; align-items:center; justify-content:center; position:relative;
+  }
+  #stage video, #stage iframe, #yt { width:100%; height:100%; border:0; }
+  #msg { padding:24px; text-align:center; color:#ffeef0; max-width:560px; line-height:1.55; font-weight:700; }
+  #msg a { color:var(--butter); word-break:break-all; }
+  .empty-logo { width:90px; height:90px; display:block; margin:0 auto 10px; animation:bounce 2.6s ease-in-out infinite; }
+
+  #unlock { position:absolute; left:50%; bottom:26px; transform:translateX(-50%); z-index:5; font-size:15px; animation:pop 1.6s ease-in-out infinite; }
+  #unlock[hidden] { display:none; }
+  /* chat */
+  #chat { display:flex; flex-direction:column; min-height:260px; overflow:hidden; }
+  .chat-title { margin:0; padding:12px 16px; font-family:'Baloo 2', system-ui, sans-serif; font-weight:800; font-size:18px; color:#fff; background:var(--red); }
+  #log { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:8px; font-size:14.5px; line-height:1.4; background:var(--cream); }
+  #log div { background:#fff; border:2px solid var(--red-soft); border-radius:16px 16px 16px 4px; padding:7px 12px; word-break:break-word; animation:pop-in .25s ease-out; align-self:flex-start; max-width:92%; }
+  @keyframes pop-in { from { transform:scale(.85) translateY(8px); opacity:0; } }
+  #log b { color:var(--red); font-weight:800; }
+  #log i { color:var(--muted); }
+  #chatform { display:flex; flex-wrap:wrap; gap:8px; padding:10px; border-top:2px solid var(--red-soft); background:#fff; }
+  #chatname { flex:1 1 90px; padding:9px 14px; } #chattext { flex:3 1 150px; padding:9px 14px; }
+  #chatform button { padding:9px 18px; }
+
+  footer { text-align:center; color:var(--muted); font-size:13px; font-weight:700; padding:20px 0 0; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+  @media (max-width:560px) { .brand { padding-right:14px; } .tag { display:none; } .controls .small { flex:1 1 140px; } }
+</style>
+</head>
+<body>
+
+<div class="deco" aria-hidden="true">
+  <i class="c" style="left:4%;top:22%;width:26px;height:26px"></i>
+  <i class="c w" style="left:92%;top:38%;width:44px;height:44px;animation-delay:-3s"></i>
+  <i class="t" style="left:8%;top:68%;animation-delay:-5s"></i>
+  <i class="s" style="left:88%;top:72%;width:36px;height:36px;animation-delay:-2s"></i>
+  <i class="c y" style="left:46%;top:92%;width:30px;height:30px;animation-delay:-6s"></i>
+  <i class="c" style="left:70%;top:8%;width:18px;height:18px;animation-delay:-4s"></i>
+  <i class="s" style="left:24%;top:90%;width:28px;height:28px;animation-delay:-7s"></i>
+  <i class="c w" style="left:2%;top:46%;width:34px;height:34px;animation-delay:-1s"></i>
+  <i class="t" style="left:80%;top:90%;animation-delay:-8s;transform:scale(.7)"></i>
+</div>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="Popcornia">
+        <defs><clipPath id="boxclip"><path d="M24 58 L96 58 L89 107 Q88 112 83 112 L37 112 Q32 112 31 107 Z"/></clipPath></defs>
+        <!-- kernels -->
+        <g stroke="#f2c76b" stroke-width="2.5">
+          <circle class="kern" cx="32" cy="46" r="13" fill="#fffdf4"/>
+          <circle class="kern" cx="52" cy="30" r="16" fill="#fffdf4"/>
+          <circle class="kern" cx="76" cy="32" r="16" fill="#fffdf4"/>
+          <circle class="kern" cx="92" cy="48" r="13" fill="#fffdf4"/>
+          <circle class="kern" cx="60" cy="48" r="15" fill="#fffdf4"/>
+          <circle class="kern" cx="40" cy="58" r="11" fill="#fffdf4"/>
+          <circle class="kern" cx="82" cy="58" r="11" fill="#fffdf4"/>
+        </g>
+        <circle cx="46" cy="26" r="3.2" fill="#ffd96b"/><circle cx="82" cy="28" r="3" fill="#ffd96b"/><circle cx="62" cy="44" r="2.8" fill="#ffd96b"/><circle cx="30" cy="44" r="2.5" fill="#ffd96b"/>
+        <!-- box -->
+        <path d="M24 58 L96 58 L89 107 Q88 112 83 112 L37 112 Q32 112 31 107 Z" fill="#fff" stroke="#b3202e" stroke-width="3" stroke-linejoin="round"/>
+        <g clip-path="url(#boxclip)" fill="#e63946">
+          <rect x="22" y="56" width="11" height="60"/><rect x="44" y="56" width="11" height="60"/><rect x="66" y="56" width="11" height="60"/><rect x="88" y="56" width="11" height="60"/>
+        </g>
+        <path d="M24 58 L96 58 L89 107 Q88 112 83 112 L37 112 Q32 112 31 107 Z" fill="none" stroke="#b3202e" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="20" y="53" width="80" height="9" rx="4.5" fill="#e63946" stroke="#b3202e" stroke-width="3"/>
+        <!-- face -->
+        <ellipse cx="60" cy="88" rx="25" ry="17" fill="#fff" stroke="#f3c9cd" stroke-width="2"/>
+        <g class="eye"><circle cx="50" cy="84" r="5" fill="#3a1c1f"/><circle cx="51.8" cy="82.2" r="1.7" fill="#fff"/></g>
+        <g class="eye"><circle cx="70" cy="84" r="5" fill="#3a1c1f"/><circle cx="71.8" cy="82.2" r="1.7" fill="#fff"/></g>
+        <ellipse cx="42" cy="92" rx="4.5" ry="3" fill="#ff9aa5" opacity=".8"/><ellipse cx="78" cy="92" rx="4.5" ry="3" fill="#ff9aa5" opacity=".8"/>
+        <path d="M54 92 Q60 99 66 92" fill="none" stroke="#3a1c1f" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1 class="wordmark" aria-label="Popcornia"><span>P</span><span>o</span><span>p</span><span>c</span><span>o</span><span>r</span><span>n</span><span>i</span><span>a</span></h1>
+        <p class="tag">Βλέπουμε μαζί, την ίδια στιγμή</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <div class="field small"><input id="room" placeholder="Δωμάτιο" /></div>
+    <div class="field small"><input id="pw" type="password" placeholder="Κωδικός (προαιρετικός)" /></div>
+    <div class="field url"><input id="url" placeholder="Επικόλλησε link (YouTube, .mp4, .m3u8, ...)" /></div>
+    <button id="load">Φόρτωση</button>
+    <button id="copy" class="secondary">Αντιγραφή πρόσκλησης</button>
+    <button id="localbtn" class="secondary">📁 Τοπικό αρχείο</button>
+    <input type="file" id="filepick" accept="video/*,audio/*,.mkv,.mp4,.m4v,.webm,.mov" hidden>
+  </div>
+
+  <div id="status"><span class="chip"><span id="dot">●</span><span id="count">Σύνδεση…</span></span><span id="info"></span></div>
+
+  <div id="main">
+    <div class="screen">
+      <button id="unlock" hidden>🔊 Πάτα για να ανοίξει ο ήχος</button>
+      <div id="stage"><div id="msg"><span class="empty-logo" style="font-size:64px;line-height:90px">🍿</span>Επίλεξε ένα link και ξεκινάμε!</div></div>
+    </div>
+    <aside id="chat" class="card">
+      <h2 class="chat-title">Chat</h2>
+      <div id="log"></div>
+      <form id="chatform">
+        <input id="chatname" placeholder="Όνομα" maxlength="20">
+        <input id="chattext" placeholder="Γράψε κάτι…" maxlength="500" autocomplete="off">
+        <button>Στείλε</button>
+      </form>
+    </aside>
+  </div>
+  <footer>Popcornia · φτιαγμένο για ιδιωτικές βραδιές ταινίας</footer>
+</div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<script>
+const $ = s => document.querySelector(s);
+const stage = $('#stage');
+const myId = Math.random().toString(36).slice(2);
+
+const hp = new URLSearchParams(location.hash.slice(1));
+let room = hp.get('r') || ('room-' + Math.random().toString(36).slice(2, 7));
+let pw = hp.get('p') || '';
+$('#room').value = room;
+$('#pw').value = pw;
+const q = () => `room=${encodeURIComponent(room)}&pw=${encodeURIComponent(pw)}`;
+const setHash = () => { const p = new URLSearchParams({ r: room }); if (pw) p.set('p', pw); location.hash = p.toString(); };
+setHash();
+
+/* ================= Server clock =================
+   Every timestamp in the protocol is in the server's clock, so network
+   latency and differences between device clocks cancel out. */
+let clockOff = 0;
+const sNow = () => Date.now() + clockOff;
+async function syncClock(rounds = 6) {
+  let best = null;
+  for (let i = 0; i < rounds; i++) {
+    const w0 = Date.now(), p0 = performance.now();
+    try {
+      const s = Number(await (await fetch('/time?x=' + Math.random(), { cache: 'no-store' })).text());
+      const rtt = performance.now() - p0;
+      if (isFinite(s) && (!best || rtt < best.rtt)) best = { rtt, off: s - (w0 + rtt / 2) };
+    } catch {}
+    await new Promise(r => setTimeout(r, 120));
+  }
+  if (best) clockOff = best.off;
+}
+syncClock();
+setInterval(() => syncClock(3), 60000);
+
+/* ================= Shared state =================
+   ref = what the room is doing: playing/paused at `time` (media seconds) as of `at` (server ms). */
+let kind = null;                 // 'yt' | 'video' | 'page'
+let yt = null, ytReady = false, vid = null, hls = null;
+let currentUrl = null, loadToken = 0;
+let ref = { playing: false, time: 0, at: 0 };
+let cmdUntil = 0;                // our own commands are in flight until then: ignore the resulting events
+let lastSend = -1e9;
+let curRate = 1, mutedFallback = false, playTryAt = 0;
+let srcs = [], srcIdx = 0, useProxy = false, pageUrl = '';
+let lastObs = null, stable = { st: null, since: 0 }, wasInSync = false;
+
+const expected = () => Math.max(0, ref.playing ? ref.time + (sNow() - ref.at) / 1000 : ref.time);
+function setRef(playing, time, at) {
+  ref = { playing, time, at: at || sNow() };
+  cmdUntil = 0; stable.since = 0; wasInSync = false;   // remote state wins immediately
+}
+function send(m) {
+  m.at = sNow();
+  lastSend = performance.now();
+  fetch(`/send?${q()}&id=${myId}`, { method: 'POST', body: JSON.stringify(m), keepalive: true }).catch(() => {});
+  return m;
+}
+
+/* ================= Player adapters ================= */
+const adapters = {
+  yt: {
+    ready: () => !!yt && ytReady,
+    state() { const s = yt.getPlayerState(); return s === 1 ? 'playing' : s === 2 ? 'paused' : s === 3 ? 'buffering' : s === 0 ? 'ended' : 'unstarted'; },
+    time: () => yt.getCurrentTime(),
+    play: () => yt.playVideo(), pause: () => yt.pauseVideo(), seek: t => yt.seekTo(t, true),
+    setRate(r) { if (yt.getPlaybackRate() !== r) yt.setPlaybackRate(r); },
+    mute: () => yt.mute(), unmute: () => yt.unMute(), muted: () => yt.isMuted(),
+    slow: 0.75, fast: 1.25
+  },
+  video: {
+    ready: () => !!vid && vid.readyState >= 1,
+    state() {
+      if (vid.ended) return 'ended';
+      if (vid.seeking) return 'buffering';
+      if (vid.paused) return 'paused';
+      return vid.readyState < 3 ? 'buffering' : 'playing';
+    },
+    time: () => vid.currentTime,
+    play: () => { const p = vid.play(); if (p && p.catch) p.catch(() => {}); },
+    pause: () => vid.pause(), seek: t => { vid.currentTime = t; },
+    setRate(r) { if (vid.playbackRate !== r) vid.playbackRate = r; },
+    mute: () => { vid.muted = true; }, unmute: () => { vid.muted = false; }, muted: () => vid.muted,
+    slow: 0.9, fast: 1.1
+  }
+};
+const A = () => adapters[kind];
+const setRate = r => { if (curRate !== r) { curRate = r; try { A().setRate(r); } catch {} } };
+function cmd(fn, ms = 1500) { cmdUntil = performance.now() + ms; try { fn(); } catch (e) { console.warn(e); } }
+
+/* ================= Sync loop =================
+   1. notice what the local user did (play / pause / seek) and tell the room;
+   2. enforce the room's state locally (play, pause, hard seek if far off);
+   3. close small gaps by speeding up / slowing down slightly instead of jumping. */
+function tick() {
+  if (!kind || !A() || !A().ready()) return;
+  const a = A(), n = performance.now();
+  let st, t;
+  try { st = a.state(); t = a.time(); } catch { return; }
+  if (st !== stable.st) stable = { st, since: n };
+  const stableMs = n - stable.since;
+  const isPlay = st === 'playing' || st === 'buffering';
+
+  // 1a) local seek = the playhead jumped further than real time allows (a stall keeps it flat, so it is not a jump)
+  if (lastObs && n > cmdUntil) {
+    const dt = t - lastObs.t, el = (n - lastObs.n) / 1000;
+    if (dt > el * curRate * 1.05 + 1.0 || dt < -0.7) {
+      const m = send({ type: 'seek', time: t });
+      ref = { playing: ref.playing, time: t, at: m.at };
+    }
+  }
+  lastObs = { t, n, st };
+
+  // 1b) local play/pause — only counts if we were in sync before (a blocked autoplay must not pause everyone)
+  const inSync = isPlay === ref.playing;
+  if (inSync) wasInSync = true;
+  else if (wasInSync && n > cmdUntil && stableMs > 150 && (st === 'playing' || st === 'paused')) {
+    const playing = st === 'playing';
+    const m = send({ type: playing ? 'play' : 'pause', time: t });
+    ref = { playing, time: t, at: m.at };
+    wasInSync = true;
+    return;
+  }
+
+  if (st === 'ended') return;
+
+  // 2) enforce the room's play/pause state
+  const want = ref.playing;
+  if (want && !isPlay) {
+    if (n > cmdUntil && stableMs > 400) {
+      if (!playTryAt) playTryAt = n;
+      // Browsers block unmuted autoplay without a click; muted autoplay is always allowed.
+      if (n - playTryAt > 2500 && !mutedFallback && !a.muted()) { mutedFallback = true; cmd(() => a.mute(), 300); }
+      cmd(() => a.play(), 1200);
+    }
+    refreshUnlock();
+    return;
+  }
+  if (!want && isPlay) {
+    if (n > cmdUntil && stableMs > 400) cmd(() => a.pause(), 1200);
+    return;
+  }
+  if (isPlay) playTryAt = 0;
+  refreshUnlock();
+
+  // 3) position
+  if (st === 'buffering' || n < cmdUntil || (st !== 'playing' && st !== 'paused')) return;
+  const drift = t - expected();
+  if (Math.abs(drift) > 2 || (!want && Math.abs(drift) > 0.4)) {
+    cmd(() => a.seek(want ? expected() + 0.4 : expected()), 1500);   // small lead covers the seek/buffer time
+    setRate(1);
+  } else if (want) {
+    if (drift < -0.35) setRate(a.fast);
+    else if (drift > 0.35) setRate(a.slow);
+    else if (Math.abs(drift) < 0.12) setRate(1);
+  } else setRate(1);
+}
+setInterval(tick, 200);
+
+function refreshUnlock() {
+  const b = $('#unlock');
+  let show = false;
+  try { show = mutedFallback && A() && A().muted(); } catch {}
+  b.hidden = !show;
+}
+$('#unlock').onclick = () => {
+  const a = A(); if (!a) return;
+  try { a.unmute(); mutedFallback = false; if (ref.playing) a.play(); } catch {}
+  $('#unlock').hidden = true;
+};
+
+/* ================= Loading content ================= */
+const ytApiP = new Promise(res => {
+  if (window.YT && YT.Player) return res();
+  const prev = window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady = () => { if (prev) prev(); res(); };
+});
+
+function ytId(u) {
+  try {
+    const x = new URL(u);
+    if (x.hostname.includes('youtu.be')) return x.pathname.slice(1).split('/')[0];
+    if (x.hostname.includes('youtube.com')) {
+      if (x.searchParams.get('v')) return x.searchParams.get('v');
+      const m = x.pathname.match(/\/(embed|shorts|live)\/([\w-]{6,})/);
+      if (m) return m[2];
+    }
+  } catch {}
+  return null;
+}
+const isVideoFile = u => /\.(mp4|webm|ogv|mov|m4v|m3u8|mp3|m4a)(\?|#|$)/i.test(u);
+
+function clearStage() {
+  if (hls) { hls.destroy(); hls = null; }
+  if (yt && yt.destroy) { try { yt.destroy(); } catch {} }
+  yt = null; ytReady = false; vid = null;
+  stage.innerHTML = '';
+  $('#unlock').hidden = true;
+}
+function showMessage(html) { stage.innerHTML = `<div id="msg">${html}</div>`; }
+function showInfo(t, ms = 4000) { $('#info').textContent = t; setTimeout(() => $('#info').textContent = '', ms); }
+
+function resetSync() { curRate = 1; mutedFallback = false; playTryAt = 0; lastObs = null; stable = { st: null, since: 0 }; wasInSync = false; cmdUntil = 0; }
+
+function loadUrl(u) {
+  currentUrl = u;
+  $('#url').value = u;
+  const token = ++loadToken;
+  clearStage();
+  resetSync();
+  if (u.startsWith('local:')) {
+    $('#url').value = '';
+    const meta = parseLocal(u);
+    if (sameFile(localFile, meta)) startLocal(token); else showLocalPrompt(meta);
+    return;
+  }
+  const id = ytId(u);
+  if (id) { kind = 'yt'; startYT(id, token); }
+  else if (isVideoFile(u)) {
+    srcs = [{ url: u, kind: /\.m3u8(\?|#|$)/i.test(u) ? 'hls' : 'file', ref: '' }];
+    srcIdx = 0; useProxy = false; pageUrl = u;
+    startVideo(token);
+  } else {
+    kind = 'page';                       // not a player yet: look for the video inside the web page
+    resolveAndLoad(u, token);
+  }
+}
+
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function resolveAndLoad(u, token) {
+  showMessage('🔎 Ψάχνω το βίντεο μέσα στη σελίδα…');
+  let data;
+  try {
+    const r = await fetch(`/resolve?${q()}&url=${encodeURIComponent(u)}`, { cache: 'no-store' });
+    data = await r.json();
+  } catch { data = { error: 'network' }; }
+  if (token !== loadToken) return;
+  if (!data.sources || !data.sources.length) return noVideo(u, data.error);
+  srcs = data.sources; srcIdx = 0; useProxy = false; pageUrl = u;
+  startVideo(token);
+}
+
+function noVideo(u, error) {
+  kind = 'page';
+  const link = `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>`;
+  if (error === 'need-password' || error === 'forbidden')
+    return showMessage(`Για να ανοίξουν links ιστοσελίδων χρειάζεται <b>κωδικός δωματίου</b>.<br>Γράψε έναν κωδικό στο πεδίο «Κωδικός» (το ίδιο και οι φίλοι σου) και ξαναδοκίμασε.`);
+  if (error === 'blocked') return showMessage('Αυτή η διεύθυνση δεν επιτρέπεται.');
+  showMessage(`Δεν βρήκα βίντεο που να μπορεί να παιχτεί εδώ (η σελίδα μπορεί να έχει προστασία DRM, να απαιτεί σύνδεση ή να φορτώνει το βίντεο με άλλον τρόπο).<br><br>
+    Άνοιξέ το όλοι στον browser (${link}) και χρησιμοποίησε το extension με το ίδιο δωμάτιο (<b>${esc(room)}</b>).`);
+}
+
+function startVideo(token) {
+  if (token !== loadToken) return;
+  const s = srcs[srcIdx];
+  clearStage();
+  resetSync();
+  kind = 'video';
+  const url = useProxy
+    ? `/proxy?${q()}${s.ref ? '&ref=' + encodeURIComponent(s.ref) : ''}&url=${encodeURIComponent(s.url)}`
+    : s.url;
+  vid = document.createElement('video');
+  vid.controls = true; vid.playsInline = true; vid.preload = 'auto'; vid.referrerPolicy = 'no-referrer';
+  stage.appendChild(vid);
+  let failed = false;
+  const fail = () => { if (token !== loadToken || failed) return; failed = true; clearTimeout(timer); nextSource(token); };
+  const timer = setTimeout(fail, 15000);
+  vid.addEventListener('loadedmetadata', () => { clearTimeout(timer); if (s.local) checkLocalMatch(); tick(); }, { once: true });
+  vid.addEventListener('error', fail);
+  ['play', 'pause', 'seeked', 'waiting', 'playing'].forEach(ev => vid.addEventListener(ev, tick));
+  if (s.kind === 'hls' && window.Hls && Hls.isSupported()) {
+    hls = new Hls({ enableWorker: true, maxBufferLength: 30 });
+    hls.loadSource(url); hls.attachMedia(vid);
+    hls.on(Hls.Events.ERROR, (e, d) => { if (d && d.fatal) fail(); });
+  } else vid.src = url;
+}
+
+// Source failed: first retry the same one through our server (hotlink / IP / CORS protection), then try the next one.
+function nextSource(token) {
+  if (token !== loadToken) return;
+  if (srcs[srcIdx] && srcs[srcIdx].local) {
+    localFile = null;
+    return showLocalPrompt(parseLocal(currentUrl), '⚠️ Δεν μπόρεσα να παίξω αυτό το αρχείο. Ο browser συνήθως υποστηρίζει .mp4 και .webm· τα .mkv και .avi συχνά όχι. Δοκίμασε άλλο αρχείο ή μετατροπή σε .mp4.');
+  }
+  if (!useProxy) { useProxy = true; showInfo('Δοκιμή μέσω του server…'); }
+  else { useProxy = false; srcIdx++; if (srcIdx < srcs.length) showInfo('Δοκιμή άλλης πηγής…'); }
+  if (srcIdx >= srcs.length) {
+    clearStage(); kind = 'page';
+    return showMessage(`Δεν κατάφερα να παίξω το βίντεο. Η σελίδα μάλλον το προστατεύει.<br><br>Για κωδικοποιημένο περιεχόμενο (π.χ. Netflix) άνοιξέ το όλοι στον browser με το extension.`);
+  }
+  startVideo(token);
+}
+
+async function startYT(id, token) {
+  await ytApiP;
+  if (token !== loadToken) return;
+  const holder = document.createElement('div'); holder.id = 'yt'; stage.appendChild(holder);
+  yt = new YT.Player('yt', {
+    videoId: id,
+    playerVars: { playsinline: 1, rel: 0, start: Math.floor(expected()), origin: location.origin },
+    events: {
+      onReady: () => { if (token === loadToken) { ytReady = true; tick(); } },
+      onStateChange: () => { if (token === loadToken) tick(); },
+      onError: e => { if (token === loadToken) ytError(e.data, id); }
+    }
+  });
+}
+function ytError(code, id) {
+  const why = { 2: 'Μη έγκυρο link βίντεο.', 5: 'Σφάλμα του player του YouTube. Δοκίμασε ξανά.', 100: 'Το βίντεο δεν βρέθηκε ή είναι ιδιωτικό.',
+    101: 'Ο ιδιοκτήτης του βίντεο δεν επιτρέπει την προβολή εκτός YouTube.', 150: 'Ο ιδιοκτήτης του βίντεο δεν επιτρέπει την προβολή εκτός YouTube.' }[code] || 'Άγνωστο σφάλμα.';
+  const link = `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
+  showMessage(`${why}<br><br>Δοκίμασε άλλο βίντεο, ή άνοιξέ το όλοι στο <a href="${link}" target="_blank" rel="noopener">YouTube</a> με το extension.`);
+  yt = null; ytReady = false;
+}
+
+/* ================= Local file mode =================
+   Everyone opens their own copy of the same file; only play / pause / seek are synchronized. */
+let localFile = null, localObjUrl = null, fileMode = 'new';
+const parseLocal = u => { const p = new URLSearchParams(u.slice(6)); return { name: p.get('n') || 'αρχείο', size: +p.get('s') || 0, dur: +p.get('d') || 0 }; };
+const fmtSize = b => b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : Math.max(1, Math.round(b / 1048576)) + ' MB';
+const sameFile = (f, m) => !!f && f.name === m.name && f.size === m.size;
+
+function setLocalFile(f) {
+  if (localObjUrl) URL.revokeObjectURL(localObjUrl);
+  localFile = f; localObjUrl = URL.createObjectURL(f);
+}
+function probeDuration(f) {
+  return new Promise(res => {
+    const v = document.createElement('video'), u = URL.createObjectURL(f);
+    let done = false;
+    const fin = d => { if (done) return; done = true; URL.revokeObjectURL(u); res(d); };
+    v.preload = 'metadata';
+    v.onloadedmetadata = () => fin(isFinite(v.duration) ? Math.round(v.duration) : 0);
+    v.onerror = () => fin(0);
+    setTimeout(() => fin(0), 4000);
+    v.src = u;
+  });
+}
+function showLocalPrompt(meta, note) {
+  clearStage(); kind = 'page';
+  showMessage(`📁 Τοπικό αρχείο<br><b>${esc(meta.name)}</b>${meta.size ? ' (' + fmtSize(meta.size) + ')' : ''}<br><br>
+    ${note || 'Διάλεξε το <b>ίδιο αρχείο</b> από τη συσκευή σου. Δεν ανεβαίνει πουθενά· συγχρονίζονται μόνο τα play, pause και seek.'}<br>
+    <button id="pickLocal" style="margin-top:12px">Επιλογή αρχείου</button>`);
+  $('#pickLocal').onclick = () => { fileMode = 'join'; $('#filepick').click(); };
+}
+function startLocal(token) {
+  srcs = [{ url: localObjUrl, kind: 'file', ref: '', local: true }]; srcIdx = 0; useProxy = false;
+  startVideo(token);
+}
+function checkLocalMatch() {
+  if (!currentUrl || !currentUrl.startsWith('local:') || !localFile) return;
+  const m = parseLocal(currentUrl);
+  const durOff = m.dur && vid && isFinite(vid.duration) && Math.abs(vid.duration - m.dur) > 2;
+  if (!sameFile(localFile, m) || durOff)
+    showInfo('⚠️ Το αρχείο σου φαίνεται διαφορετικό από των άλλων· ο συγχρονισμός μπορεί να μη βγαίνει σωστός.', 12000);
+}
+$('#localbtn').onclick = () => { fileMode = 'new'; $('#filepick').click(); };
+$('#filepick').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  if (fileMode === 'join' && currentUrl && currentUrl.startsWith('local:')) {
+    setLocalFile(f);
+    startLocal(loadToken);
+  } else {
+    const d = await probeDuration(f);
+    setLocalFile(f);
+    const meta = `local:?n=${encodeURIComponent(f.name)}&s=${f.size}&d=${d}`;
+    setRef(false, 0);
+    loadUrl(meta);
+    send({ type: 'load', url: meta });
+  }
+};
+
+/* ================= Messages from the room ================= */
+function applyRemote(m) {
+  if (m.type === 'presence') { $('#count').textContent = `${m.count} στο δωμάτιο «${room}»`; return; }
+  if (m.type === 'chat') { addChat(m.name, m.text); return; }
+  if (m.type === 'state') {
+    if (performance.now() - lastSend < 1500) return;       // don't let a stale snapshot undo what I just did
+    setRef(!!m.playing, m.time || 0, m.at);
+    if (m.url && m.url !== currentUrl) loadUrl(m.url);
+  } else if (m.type === 'load') { setRef(false, 0, m.at); loadUrl(m.url); }
+  else if (m.type === 'play') setRef(true, m.time, m.at);
+  else if (m.type === 'pause') setRef(false, m.time, m.at);
+  else if (m.type === 'seek') setRef(ref.playing, m.time, m.at);
+  tick();
+}
+
+let es;
+function connect() {
+  if (es) es.close();
+  es = new EventSource(`/events?${q()}&id=${myId}`);
+  es.onopen = () => $('#dot').style.color = 'var(--ok)';
+  es.onerror = () => {
+    $('#dot').style.color = '#e5534b';
+    if (es.readyState === EventSource.CLOSED) $('#count').textContent = 'Αδυναμία σύνδεσης — λάθος κωδικός δωματίου;';
+  };
+  es.onmessage = ev => applyRemote(JSON.parse(ev.data));
+}
+
+// Safety net: refresh the room's reference state now and then (covers dropped events / server restarts).
+setInterval(() => {
+  if (kind === 'yt' || kind === 'video') {
+    fetch(`/send?${q()}&id=${myId}`, { method: 'POST', body: JSON.stringify({ type: 'sync-req' }) }).catch(() => {});
+  }
+}, 15000);
+
+/* ================= UI ================= */
+function addChat(name, text, system) {
+  const d = document.createElement('div');
+  if (system) { d.innerHTML = '<i></i>'; d.firstChild.textContent = text; }
+  else { d.innerHTML = '<b></b>: <span></span>'; d.children[0].textContent = name || 'Ανώνυμος'; d.children[1].textContent = text; }
+  const log = $('#log'); log.appendChild(d); log.scrollTop = log.scrollHeight;
+}
+try { $('#chatname').value = localStorage.getItem('wp-name') || ''; } catch {}
+$('#chatform').addEventListener('submit', e => {
+  e.preventDefault();
+  const text = $('#chattext').value.trim();
+  if (!text) return;
+  const name = $('#chatname').value.trim() || 'Ανώνυμος';
+  try { localStorage.setItem('wp-name', name); } catch {}
+  addChat(name, text);
+  send({ type: 'chat', name, text });
+  $('#chattext').value = '';
+});
+
+$('#load').onclick = () => {
+  const u = $('#url').value.trim();
+  if (!u) return;
+  setRef(false, 0);
+  loadUrl(u);
+  send({ type: 'load', url: u });
+};
+$('#url').addEventListener('keydown', e => { if (e.key === 'Enter') $('#load').click(); });
+
+const changeRoom = () => {
+  room = $('#room').value.trim() || room;
+  pw = $('#pw').value;
+  setHash();
+  loadToken++; clearStage(); kind = null; currentUrl = null; ref = { playing: false, time: 0, at: 0 };
+  showMessage('Επίλεξε ένα link και ξεκινάμε!');
+  connect();
+};
+$('#room').addEventListener('change', changeRoom);
+$('#pw').addEventListener('change', changeRoom);
+$('#copy').onclick = async () => {
+  await navigator.clipboard.writeText(location.href);
+  showInfo('Το link του δωματίου αντιγράφηκε');
+};
+connect();
+
+</script>
+</body>
+</html>
